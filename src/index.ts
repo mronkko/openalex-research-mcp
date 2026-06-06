@@ -19,6 +19,7 @@ import {
 } from './formatters.js';
 import { buildFilter } from './filter.js';
 import { wrapPhraseSearch, applySearchField } from './search-helpers.js';
+import { resolveAuthorIds } from './author-ids.js';
 
 // Handle `openalex-research-mcp setup [flags]` before starting the MCP server
 if (process.argv[2] === 'setup') {
@@ -94,6 +95,11 @@ const tools: Tool[] = [
         author_institution: {
           type: 'string',
           description: 'Filter by author institution (OpenAlex display_name). Use | for OR. E.g., "Harvard University|Stanford University|MIT".',
+        },
+        author_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Filter to works authored by any of these authors (OR-combined). Accepts OpenAlex author IDs (e.g. "A5057205670"), ORCIDs, or URLs. ANDs with venue/year/type filters. Max 100 IDs per call — split larger author sets into separate calls.',
         },
         institution_group: {
           type: 'string',
@@ -1074,6 +1080,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const { searchWorksSchema } = await import('./validation.js');
         const validated = validateInput(searchWorksSchema, params, 'search_works');
         const filter = buildFilter(validated);
+        if (validated.author_ids?.length) {
+          if (validated.author_ids.length > 100) {
+            throw new Error(
+              `author_ids supports at most 100 IDs per call (OpenAlex OR-group limit); ` +
+                `got ${validated.author_ids.length}. Split the request into batches of 100 or fewer.`,
+            );
+          }
+          const resolved = await resolveAuthorIds(openAlexClient, validated.author_ids);
+          filter['authorships.author.id'] = resolved.join('|');
+        }
         const { search, filterAdditions } = applySearchField(validated.query, validated.search_field, validated.exact_phrase);
         if (filterAdditions) Object.assign(filter, filterAdditions);
         const options: SearchOptions = {

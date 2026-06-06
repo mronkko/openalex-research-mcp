@@ -371,6 +371,7 @@ Most search tools support these common parameters:
 - **cited_by_count**: Citation filter with operator (e.g., `">100"`) — prefer `min_citations` for simplicity
 - **source_name / source_issn / source_id**: Filter by journal or conference
 - **author_institution**: Filter by author institution name (pipe-separated for OR, e.g., `"Harvard University|MIT"`)
+- **author_ids**: Filter to works by any of these authors (OR-combined). Accepts OpenAlex author IDs, ORCIDs, or URLs; ANDs with venue/year/type filters. Max 100 IDs per call — split larger author sets into separate calls. E.g., `["A5057205670", "0000-0003-1643-9408"]`
 - **institution_group**: Named institution group preset (e.g., `harvard_stanford_mit`)
 - **is_oa**: Filter for open access works only
 - **sort**: Sort results (`relevance_score`, `cited_by_count:desc`, `publication_year:desc`)
