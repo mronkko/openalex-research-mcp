@@ -19,6 +19,7 @@ import {
 } from './formatters.js';
 import { buildFilter } from './filter.js';
 import { wrapPhraseSearch, applySearchField } from './search-helpers.js';
+import { resolveInstitutionFilter } from './id-helpers.js';
 
 // Handle `openalex-research-mcp setup [flags]` before starting the MCP server
 if (process.argv[2] === 'setup') {
@@ -1272,19 +1273,33 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       case 'search_authors': {
-        const filter = buildFilter(params);
+        const { searchAuthorsSchema } = await import('./validation.js');
+        const validated = validateInput(searchAuthorsSchema, params, 'search_authors');
+        // buildFilter maps `institution` to institutions.display_name, which is
+        // invalid on the /authors endpoint (HTTP 400). Resolve it to an ID-based
+        // filter instead.
+        const filter = buildFilter({ ...validated, institution: undefined });
+        let resolvedInstitution: { id: string; display_name?: string } | undefined;
+        if (validated.institution) {
+          const inst = await resolveInstitutionFilter(openAlexClient, validated.institution);
+          filter[inst.key] = inst.value;
+          resolvedInstitution = { id: inst.value, display_name: inst.display_name };
+        }
         const options: SearchOptions = {
-          search: wrapPhraseSearch(params.query, params.exact_phrase),
+          search: wrapPhraseSearch(validated.query, validated.exact_phrase),
           filter,
-          sort: params.sort || 'cited_by_count:desc',
-          perPage: params.per_page || DEFAULT_PAGE_SIZE,
+          sort: validated.sort || 'cited_by_count:desc',
+          perPage: validated.per_page || DEFAULT_PAGE_SIZE,
         };
         const results = await openAlexClient.getAuthors(options);
         const authorSummary = {
           meta: {
             count: results.meta?.count,
             page: results.meta?.page,
-            per_page: results.meta?.per_page
+            per_page: results.meta?.per_page,
+            // Echo the institution we resolved a name to, so the caller can catch
+            // an ambiguous match (e.g. "MIT" -> "MIT World Peace University").
+            ...(resolvedInstitution ? { resolved_institution: resolvedInstitution } : {}),
           },
           results: results.results.map(summarizeAuthor)
         };
@@ -1803,24 +1818,37 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
 
       case 'search_authors_by_expertise': {
+        const { searchAuthorsByExpertiseSchema } = await import('./validation.js');
+        const validated = validateInput(searchAuthorsByExpertiseSchema, params, 'search_authors_by_expertise');
         const filter: FilterOptions = {};
-        if (params.institution) filter['institutions.display_name'] = params.institution;
-        if (params.min_cited_by_count) filter['cited_by_count'] = `>${params.min_cited_by_count - 1}`;
+        // institutions.display_name is invalid on /authors (HTTP 400); resolve
+        // the institution to an ID-based filter so it composes with topic/h-index.
+        let resolvedInstitution: { id: string; display_name?: string } | undefined;
+        if (validated.institution) {
+          const inst = await resolveInstitutionFilter(openAlexClient, validated.institution);
+          filter[inst.key] = inst.value;
+          resolvedInstitution = { id: inst.value, display_name: inst.display_name };
+        }
+        if (validated.min_cited_by_count) filter['cited_by_count'] = `>${validated.min_cited_by_count - 1}`;
         // h-index filter is via summary_stats
-        if (params.min_h_index) filter['summary_stats.h_index'] = `>${params.min_h_index - 1}`;
+        if (validated.min_h_index) filter['summary_stats.h_index'] = `>${validated.min_h_index - 1}`;
 
         const options: SearchOptions = {
-          search: wrapPhraseSearch(params.topic, params.exact_phrase),
+          search: wrapPhraseSearch(validated.topic, validated.exact_phrase),
           filter,
           sort: 'summary_stats.h_index:desc',
-          perPage: Math.min(params.per_page || DEFAULT_PAGE_SIZE, 50),
+          perPage: Math.min(validated.per_page || DEFAULT_PAGE_SIZE, 50),
         };
         const results = await openAlexClient.getAuthors(options);
         return {
           content: [{
             type: 'text',
             text: JSON.stringify({
-              meta: { count: results.meta?.count, topic: params.topic },
+              meta: {
+                count: results.meta?.count,
+                topic: validated.topic,
+                ...(resolvedInstitution ? { resolved_institution: resolvedInstitution } : {}),
+              },
               experts: results.results.map(summarizeAuthor)
             }, null, 2)
           }],

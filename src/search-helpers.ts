@@ -1,10 +1,24 @@
 import { debug } from './config.js';
 
 /**
+ * Normalize a free-text query for the OpenAlex `search` param.
+ * Empty, whitespace-only, and "*" queries are treated as "no text filter"
+ * (returns undefined) — OpenAlex returns HTTP 400 for these otherwise, so the
+ * caller would previously have had to omit the parameter entirely.
+ */
+export function sanitizeQuery(query: string | undefined): string | undefined {
+  if (query === undefined || query === null) return undefined;
+  const trimmed = query.trim();
+  if (trimmed === '' || trimmed === '*') return undefined;
+  return query;
+}
+
+/**
  * Wrap a search query in double quotes for exact phrase matching.
  * Strips existing outer quotes and whitespace before wrapping.
  */
 export function wrapPhraseSearch(query: string | undefined, exactPhrase?: boolean): string | undefined {
+  query = sanitizeQuery(query);
   if (query === undefined || !exactPhrase) return query;
   // Strip leading/trailing whitespace
   let cleaned = query.trim();
@@ -31,6 +45,7 @@ export function applySearchField(
   searchField: string | undefined,
   exactPhrase?: boolean,
 ): { search?: string; filterAdditions?: Record<string, any> } {
+  query = sanitizeQuery(query);
   if (!searchField) {
     return { search: wrapPhraseSearch(query, exactPhrase) };
   }
