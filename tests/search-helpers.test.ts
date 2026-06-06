@@ -1,5 +1,38 @@
 import { describe, it, expect } from 'vitest';
-import { wrapPhraseSearch, applySearchField } from '../src/search-helpers.js';
+import { wrapPhraseSearch, applySearchField, sanitizeQuery } from '../src/search-helpers.js';
+
+describe('sanitizeQuery', () => {
+  it('returns undefined for undefined/null', () => {
+    expect(sanitizeQuery(undefined)).toBeUndefined();
+    expect(sanitizeQuery(null as any)).toBeUndefined();
+  });
+  it('treats empty and whitespace-only as no text filter', () => {
+    expect(sanitizeQuery('')).toBeUndefined();
+    expect(sanitizeQuery('   ')).toBeUndefined();
+  });
+  it('treats "*" (incl. padded) as no text filter', () => {
+    expect(sanitizeQuery('*')).toBeUndefined();
+    expect(sanitizeQuery('  *  ')).toBeUndefined();
+  });
+  it('passes through a real query unchanged', () => {
+    expect(sanitizeQuery('machine learning')).toBe('machine learning');
+  });
+});
+
+describe('blank/"*" query handling (Bug 1)', () => {
+  it('applySearchField yields no search for "*"', () => {
+    expect(applySearchField('*', undefined, false)).toEqual({ search: undefined });
+  });
+  it('applySearchField yields no search for whitespace', () => {
+    expect(applySearchField('   ', undefined, false)).toEqual({ search: undefined });
+  });
+  it('applySearchField does not add a field filter for "*"', () => {
+    expect(applySearchField('*', 'title', false)).toEqual({ search: undefined });
+  });
+  it('wrapPhraseSearch returns undefined for "*" with exact phrase', () => {
+    expect(wrapPhraseSearch('  *  ', true)).toBeUndefined();
+  });
+});
 
 describe('wrapPhraseSearch', () => {
   it('returns undefined for undefined input', () => {

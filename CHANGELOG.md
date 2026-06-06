@@ -2,6 +2,25 @@
 
 All notable changes to the OpenAlex MCP Server will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **`search_works` HTTP 400 on empty/`"*"` query**: an empty, whitespace-only, or
+  `"*"` query is now treated as "no text filter" (the `search` param is omitted)
+  instead of being sent to OpenAlex and rejected. New `sanitizeQuery()` helper in
+  `src/search-helpers.ts`, applied in both `wrapPhraseSearch()` and `applySearchField()`,
+  so every search tool benefits.
+- **`search_authors` HTTP 400 when `institution` combined with `exact_phrase`** and
+  **`search_authors_by_expertise` HTTP 400 when `institution` combined with a topic or
+  `min_h_index`**: both stemmed from filtering authors by `institutions.display_name`,
+  which is invalid on the OpenAlex `/authors` endpoint. Institution references (name,
+  OpenAlex ID, URL, or ROR) are now resolved to the correct ID/ROR-based filter
+  (`affiliations.institution.id` / `last_known_institutions.ror`) via a new
+  `resolveInstitutionFilter()` helper (`src/id-helpers.ts`). Names are resolved through
+  the autocomplete endpoint; the resolved institution is echoed back in the response
+  `meta.resolved_institution` so callers can catch an ambiguous match (e.g. "MIT" →
+  "MIT World Peace University"). Both handlers now also validate input via Zod schemas.
+
 ## [0.4.1] - 2026-04-01
 
 ### Fixed

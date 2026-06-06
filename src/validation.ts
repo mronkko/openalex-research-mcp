@@ -85,6 +85,15 @@ export const searchAuthorsSchema = z.object({
   exact_phrase: z.boolean().optional(),
 });
 
+export const searchAuthorsByExpertiseSchema = z.object({
+  topic: z.string().min(1),
+  exact_phrase: z.boolean().optional(),
+  min_h_index: z.number().nonnegative().optional(),
+  min_cited_by_count: z.number().nonnegative().optional(),
+  institution: z.string().optional(),
+  per_page: z.number().positive().max(50).optional(),
+});
+
 export const getAuthorWorksSchema = z.object({
   author_id: z.string().min(1),
   from_year: z.number().positive().optional(),
