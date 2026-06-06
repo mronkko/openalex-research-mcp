@@ -11,6 +11,7 @@ export const searchWorksSchema = z.object({
   source_issn: z.string().optional(),
   author_institution: z.string().optional(),
   institution_group: z.string().optional(),
+  author_ids: z.array(z.string().min(1)).optional(),
   is_oa: z.boolean().optional(),
   type: z.string().optional(),
   sort: z.string().optional(),

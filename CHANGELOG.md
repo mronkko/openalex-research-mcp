@@ -2,6 +2,17 @@
 
 All notable changes to the OpenAlex MCP Server will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **`author_ids` filter on `search_works`**: New optional array parameter that filters
+  works to those authored by any of the given authors (OR-combined), AND-ing with the
+  existing venue/year/type filters. Accepts OpenAlex author IDs (`A5057205670`), ORCIDs,
+  or URLs — ORCIDs are resolved to author IDs automatically, since OpenAlex rejects
+  ORCIDs under the `authorships.author.id` filter. Capped at 100 IDs per call (the
+  OpenAlex OR-group limit); larger sets return a clear error asking the caller to batch.
+  New helper module `src/author-ids.ts` (`normalizeAuthorIdToken`, `resolveAuthorIds`).
+
 ## [0.4.1] - 2026-04-01
 
 ### Fixed
