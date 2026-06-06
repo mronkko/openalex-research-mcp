@@ -5,6 +5,14 @@ All notable changes to the OpenAlex MCP Server will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- **`collect_works` tool**: Sweeps the complete, de-duplicated set of works matching a
+  works filter (author IDs and/or sources, plus optional year/type) across all result
+  pages. Unlike `search_works` (a single page), it auto-chunks any author/source list
+  longer than the 100-value OpenAlex OR-group limit into batches, paginates each batch to
+  completion via cursor, and de-duplicates by work id. Bounded by `max_results` (default
+  1000, hard max 10000) with truncation reported in `meta`. At most one list dimension may
+  exceed 100 values per call. New module `src/collect-works.ts`; the OpenAlex client gains
+  cursor-pagination support (`cursor` option, `meta.next_cursor`).
 - **`author_ids` filter on `search_works`**: New optional array parameter that filters
   works to those authored by any of the given authors (OR-combined), AND-ing with the
   existing venue/year/type filters. Accepts OpenAlex author IDs (`A5057205670`), ORCIDs,

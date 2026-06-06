@@ -20,20 +20,23 @@ This auto-detects your Claude Desktop config, prompts for your email and optiona
 - 🔄 **Retry logic** with exponential backoff for resilient API calls
 - ✅ **Input validation** with Zod schemas
 - 🏥 **Health check** tool for monitoring
-- 📊 **31 specialized tools** for research
+- 📊 **32 specialized tools** for research
 - 🎓 **Curated journal presets** — UTD24, FT50, AJG/ABS tiers, top AI conferences, and more
 - 🏛️ **Institution group presets** — Ivy League, Top US, INSEAD+London, and more
 
 ## Features
 
-Access 240+ million scholarly works through 31 specialized tools:
+Access 240+ million scholarly works through 32 specialized tools:
 
 ### Literature Search & Discovery
-- **search_works**: Advanced search with Boolean operators, venue/journal filters, institution filters, citation thresholds, and sorting
+- **search_works**: Advanced search with Boolean operators, venue/journal filters, institution filters, author-ID filters, citation thresholds, and sorting
+- **collect_works**: Sweep the complete, de-duplicated set of works by a (large) set of author IDs and/or venues, batching past the 100-value OR limit and paginating to completion
 - **get_work**: Get complete metadata for a specific work (all authors, full abstract, references)
 - **get_related_works**: Find similar papers based on citations and topics
 - **search_by_topic**: Explore literature in specific research domains
 - **autocomplete_search**: Fast typeahead search for all entity types
+
+> **`search_works` vs `collect_works` — paging.** OpenAlex provides two [pagination methods](https://developers.openalex.org/guides/page-through-results). `search_works` uses *basic paging* (`page` + `per_page`): random access to any page, but limited to the first **10,000** results (`page × per_page ≤ 10,000`). `collect_works` uses *cursor paging* (`cursor=*` → `meta.next_cursor` until exhausted): sequential, but with **no 10,000 ceiling**, so it can sweep an entire result set. Use `search_works` to browse a page of matches; use `collect_works` when you need the complete, de-duplicated set (e.g. every paper by a large author set in a journal).
 
 ### Credibility-Gated Search (Journal & Conference Presets)
 - **list_journal_presets**: List all available named journal/conference and institution group presets

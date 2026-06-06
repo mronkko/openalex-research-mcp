@@ -20,6 +20,7 @@ import {
 import { buildFilter } from './filter.js';
 import { wrapPhraseSearch, applySearchField } from './search-helpers.js';
 import { resolveAuthorIds } from './author-ids.js';
+import { collectWorks } from './collect-works.js';
 
 // Handle `openalex-research-mcp setup [flags]` before starting the MCP server
 if (process.argv[2] === 'setup') {
@@ -126,6 +127,39 @@ const tools: Tool[] = [
           type: 'number',
           description: 'Results per page, max 200 (default: 10; use 20 for broader coverage)',
           maximum: 200,
+        },
+      },
+    },
+  },
+  {
+    name: 'collect_works',
+    description:
+      'Sweep the COMPLETE, de-duplicated set of works matching a filter — author IDs and/or venues plus optional year/type — across all result pages. Unlike search_works (one page), this auto-chunks any author/source list longer than the 100-value OpenAlex limit and paginates to completion. Use it to gather every paper by a large set of authors (e.g. an editorial board) in a journal. Bounded by max_results; reports truncation. At least one filter is required.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        author_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Author OpenAlex IDs, ORCIDs, or URLs (OR-combined). Any length — chunked internally in batches of 100.',
+        },
+        source_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'OpenAlex source IDs (e.g. "S133599136") to restrict to (OR-combined).',
+        },
+        source_issns: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Source ISSNs to restrict to (OR-combined).',
+        },
+        from_year: { type: 'number', description: 'Earliest publication year (inclusive)' },
+        to_year: { type: 'number', description: 'Latest publication year (inclusive)' },
+        type: { type: 'string', description: 'Work type filter: article, review, book-chapter, etc.' },
+        sort: { type: 'string', description: 'Sort order, e.g. "publication_year:desc"' },
+        max_results: {
+          type: 'number',
+          description: 'Maximum de-duplicated works to return (default 1000, hard max 10000). When the cap is hit, meta.truncated is true.',
         },
       },
     },
@@ -1106,6 +1140,24 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             {
               type: 'text',
               text: JSON.stringify(summary, null, 2),
+            },
+          ],
+        };
+      }
+
+      case 'collect_works': {
+        const { collectWorksSchema } = await import('./validation.js');
+        const validated = validateInput(collectWorksSchema, params, 'collect_works');
+        const outcome = await collectWorks(openAlexClient, validated);
+        const payload = {
+          meta: outcome.meta,
+          results: outcome.works.map(summarizeWork),
+        };
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(payload, null, 2),
             },
           ],
         };

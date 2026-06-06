@@ -223,6 +223,34 @@ describe('OpenAlexClient', () => {
     });
   });
 
+  describe('Cursor pagination', () => {
+    it('sends cursor and omits page when cursor is set', async () => {
+      const mockGet = vi.fn().mockResolvedValue({
+        data: { meta: { count: 5, next_cursor: 'NEXT' }, results: [] },
+      });
+      vi.mocked(axios.create).mockReturnValue(createMockAxios(mockGet) as any);
+
+      const testClient = new OpenAlexClient({ email: 'test@example.com', enableCache: false });
+      await testClient.getWorks({ cursor: '*', page: 2, perPage: 200 });
+
+      const callParams = mockGet.mock.calls[0][1].params;
+      expect(callParams.cursor).toBe('*');
+      expect(callParams.page).toBeUndefined();
+      expect(callParams.per_page).toBe('200');
+    });
+
+    it('surfaces meta.next_cursor from the response', async () => {
+      const mockGet = vi.fn().mockResolvedValue({
+        data: { meta: { count: 5, next_cursor: 'NEXT' }, results: [] },
+      });
+      vi.mocked(axios.create).mockReturnValue(createMockAxios(mockGet) as any);
+
+      const testClient = new OpenAlexClient({ email: 'test@example.com', enableCache: false });
+      const resp = await testClient.getWorks({ cursor: '*' });
+      expect(resp.meta.next_cursor).toBe('NEXT');
+    });
+  });
+
   describe('Retry Logic', () => {
     it('should retry failed requests', async () => {
       let attempts = 0;
