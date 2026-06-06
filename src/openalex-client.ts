@@ -68,6 +68,8 @@ export interface SearchOptions {
   select?: string[];
   groupBy?: string;
   sample?: number;
+  /** Cursor for deep pagination. Use '*' to start; mutually exclusive with page. */
+  cursor?: string;
 }
 
 export interface OpenAlexResponse<T> {
@@ -76,6 +78,8 @@ export interface OpenAlexResponse<T> {
     db_response_time_ms: number;
     page: number;
     per_page: number;
+    /** Present when cursor paging; null on the last page. */
+    next_cursor?: string | null;
   };
   results: T[];
   group_by?: any[];
@@ -213,7 +217,15 @@ export class OpenAlexClient {
       params.sort = sort.includes(':') ? sort : `${sort}:desc`;
     }
 
-    if (options.page) {
+    // OpenAlex offers two pagination methods (https://developers.openalex.org/guides/page-through-results):
+    //   - Basic paging (`page` + `per_page`): random-access, but `page * per_page`
+    //     must not exceed 10,000 — it cannot reach beyond the first 10k results.
+    //   - Cursor paging (`cursor=*`, then follow `meta.next_cursor` until null):
+    //     sequential, but traverses the full result set with no 10k ceiling.
+    // The two are mutually exclusive, so cursor wins when both are present.
+    if (options.cursor) {
+      params.cursor = options.cursor;
+    } else if (options.page) {
       params.page = options.page.toString();
     }
 

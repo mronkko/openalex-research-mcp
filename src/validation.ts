@@ -25,6 +25,24 @@ export const getWorkSchema = z.object({
   id: z.string().min(1),
 });
 
+export const collectWorksSchema = z
+  .object({
+    author_ids: z.array(z.string().min(1)).optional(),
+    source_ids: z.array(z.string().min(1)).optional(),
+    source_issns: z.array(z.string().min(1)).optional(),
+    from_year: z.number().positive().optional(),
+    to_year: z.number().positive().optional(),
+    type: z.string().optional(),
+    sort: z.string().optional(),
+    max_results: z.number().positive().optional(),
+  })
+  .refine(
+    (d) =>
+      !!(d.author_ids?.length || d.source_ids?.length || d.source_issns?.length ||
+        d.from_year || d.to_year || d.type),
+    { message: 'Provide at least one filter (author_ids, source_ids, source_issns, from_year, to_year, or type).' },
+  );
+
 export const getRelatedWorksSchema = z.object({
   id: z.string().min(1),
   per_page: z.number().positive().max(200).optional(),

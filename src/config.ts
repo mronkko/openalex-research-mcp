@@ -33,5 +33,10 @@ export const CONFIG = {
     MAX_KEYWORDS: 10,
     MAX_GRANTS: 5,
     MIN_CITATIONS_FOR_INFLUENTIAL: 50,
+    // collect_works sweep: default and hard ceiling on de-duplicated results
+    COLLECT_DEFAULT_MAX_RESULTS: 1000,
+    COLLECT_HARD_MAX_RESULTS: 10000,
   },
+  // OpenAlex caps each OR (`|`) filter group at 100 values
+  OR_GROUP_LIMIT: 100,
 };
