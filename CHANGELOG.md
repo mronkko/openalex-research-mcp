@@ -2,6 +2,19 @@
 
 All notable changes to the OpenAlex MCP Server will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Author OpenAlex IDs and ORCIDs in works output**: The compact author objects
+  returned by all works-listing tools (`search_works`, `get_author_works`,
+  `get_top_cited_works`, `find_seminal_papers`, `get_related_works`,
+  `search_works_in_venue`, `get_work_citations`, etc.) now include each author's
+  OpenAlex `id` and `orcid` alongside `name` and `institutions`. This enables
+  ID-clean joins on the client side (e.g. matching works to a known set of author
+  IDs) without fragile name-string matching. `get_work` already returned these via
+  full details; this brings the summarized list format in line. Additive and
+  backward-compatible.
+
 ## [0.4.1] - 2026-04-01
 
 ### Fixed

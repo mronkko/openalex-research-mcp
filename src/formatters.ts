@@ -26,6 +26,8 @@ export function summarizeWork(work: any) {
     cited_by_count: work.cited_by_count,
     type: work.type,
     authors: work.authorships?.slice(0, 5).map((a: any) => ({
+      id: a.author?.id,
+      orcid: a.author?.orcid,
       name: a.author?.display_name,
       institutions: a.institutions?.slice(0, 2).map((i: any) => i.display_name)
     })) || [],
